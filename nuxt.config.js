@@ -2,9 +2,6 @@ import colors from 'vuetify/es5/util/colors'
 
 export default {
   mode: 'spa',
-  /*
-  ** Headers of the page
-  */
   head: {
     titleTemplate: '%s - ' + process.env.npm_package_name,
     title: process.env.npm_package_name || '',
@@ -17,44 +14,40 @@ export default {
       { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
     ]
   },
-  /*
-  ** Customize the progress-bar color
-  */
   loading: { color: '#fff' },
-  /*
-  ** Global CSS
-  */
-  css: [
-  ],
-  /*
-  ** Plugins to load before mounting the App
-  */
-  plugins: [
-  ],
-  /*
-  ** Nuxt.js dev-modules
-  */
+  css: [],
+  plugins: [],
   buildModules: [
     '@nuxtjs/vuetify',
   ],
-  /*
-  ** Nuxt.js modules
-  */
   modules: [
-    // Doc: https://axios.nuxtjs.org/usage
     '@nuxtjs/axios',
     '@nuxtjs/pwa',
   ],
-  /*
-  ** Axios module configuration
-  ** See https://axios.nuxtjs.org/options
-  */
+
+  // --- AXIOS & PROXY CONFIGURATION ---
   axios: {
+    proxy: true,
+    prefix: '/api/'
   },
-  /*
-  ** vuetify module configuration
-  ** https://github.com/nuxt-community/vuetify-module
-  */
+
+  proxy: {
+    '/api/': {
+      // #######################################################################
+      // ##                                                                   ##
+      // ##   สำคัญมาก! ปัญหาการเชื่อมต่อเกิดจาก URL บรรทัดล่างนี้ผิด          ##
+      // ##   ให้ใส่ URL ที่ถูกต้องของโปรเจกต์ PHP ของคุณบน XAMPP              ##
+      // ##   ตัวอย่าง: 'http://localhost/arima/db/'                           ##
+      // ##                                                                   ##
+      // #######################################################################
+      target: 'http://localhost/arima/db/', // <-- **ตรวจสอบและแก้ไข URL ตรงนี้ให้ถูกต้อง**
+
+      pathRewrite: { '^/api/': '' },
+      changeOrigin: true
+    }
+  },
+  // --- END AXIOS & PROXY ---
+
   vuetify: {
     customVariables: ['~/assets/variables.scss'],
     theme: {
@@ -72,14 +65,5 @@ export default {
       }
     }
   },
-  /*
-  ** Build configuration
-  */
-  build: {
-    /*
-    ** You can extend webpack config here
-    */
-    extend (config, ctx) {
-    }
-  }
+  build: {}
 }
