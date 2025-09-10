@@ -20,18 +20,6 @@
             required
           />
         </div>
-        
-        <div class="input-group">
-          <label for="email" class="input-label">อีเมล</label>
-          <input
-            type="email"
-            id="email"
-            v-model="email"
-            class="input-field"
-            placeholder="เช่น user@example.com"
-            required
-          />
-        </div>
 
         <div class="input-group">
           <label for="password" class="input-label">รหัสผ่าน</label>
@@ -63,7 +51,8 @@
         </button>
 
         <div class="links">
-          <a href="#" class="link-item">มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</a>
+          <a href="#" class="link-item">ถ้ามีบัญชีอยู่แล้ว? </a>
+          <NuxtLink to="/login">เข้าสู่ระบบ</NuxtLink>
         </div>
       </form>
     </div>
@@ -85,7 +74,7 @@ export default {
   methods: {
     registerUser() {
       // 1. ตรวจสอบว่ากรอกข้อมูลครบถ้วนหรือไม่
-      if (!this.name || !this.email || !this.password || !this.confirmPassword) {
+      if (!this.name || !this.password || !this.confirmPassword) {
         this.errorMessage = 'กรุณากรอกข้อมูลให้ครบถ้วน';
         return;
       }
@@ -196,7 +185,7 @@ export default {
   width: 100%;
   padding: 14px;
   border: none;
-  background-color: #2ecc71; /* เปลี่ยนสีปุ่มเป็นสีเขียว */
+  background-color: #05a0fa; /* เปลี่ยนสีปุ่มเป็นสีเขียว */
   color: white;
   border-radius: 8px;
   font-size: 17px;
@@ -210,7 +199,7 @@ export default {
 }
 
 .register-btn:hover {
-  background-color: #27ae60;
+  background-color: #024868;
   transform: translateY(-2px);
 }
 
@@ -232,7 +221,7 @@ export default {
 }
 
 .link-item:hover {
-  color: #000000;
+  color: #140e0e;
   text-decoration: underline;
 }
 

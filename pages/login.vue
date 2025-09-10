@@ -106,6 +106,6 @@ function onLogin() {
 }
 
 .login-btn:hover {
-    background: linear-gradient(90deg, #000000 0%, #7d7d81 100%);
+    background: linear-gradient(90deg, #2f93e4 0%, #3483dd 100%);
 }
 </style>

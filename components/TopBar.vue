@@ -6,8 +6,9 @@
     <div class="right-side-actions">
       <div class="nav-links">
         <NuxtLink to="/register">สมัครสามชิก</NuxtLink>
-        <NuxtLink to="/login">ล็อคอิน</NuxtLink>
+        <NuxtLink to="/login">เข้าสู่ระบบ</NuxtLink>
          <NuxtLink to="/cart">ตะกร้าสินค้า</NuxtLink>
+        <NuxtLink to="/contact">ติดต่อเรา</NuxtLink>
         <NuxtLink to="/logout">ออกจากระบบ</NuxtLink>
       </div>
       <div class="user-actions">
