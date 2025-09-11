@@ -28,29 +28,58 @@
 export default {
   data() {
     return {
-      shoes: [
-        { id: 1, name: 'Nike Air Max', price: 3500, image: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRw3-rPXEnzg2OZtXA-zXc8x_nTM9FDbqiaN0iSsplvI8chBndOWv9YpvH6KcpH4fhoFuXVdmFAiOieFPNrJELMjXn_mI6rX8BKnEaooh0xdS1Wu_58fwSzGczBx37JFl-L4vA&usqp=CAc' },
-        { id: 2, name: 'Nike Offcourt Adjust', price: 1400, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/c125be2d-52c3-4dcb-9f70-268993ffcdf2/NIKE+OFFCOURT+ADJUST+SLIDE.png' },
-        { id: 3, name: 'Nike Air Force 1 \'07 LV8', price: 4700, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/c3d437a4-3537-4cf2-968e-271fadd8f702/AIR+FORCE+1+%2707+LV8.png' },
-        { id: 4, name: 'Nike Air Max Plus', price: 4080, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/47b7945e-a379-4c24-b9df-98f4eef178e5/NIKE+AIR+MAX+PLUS.png' },
-        { id: 5, name: 'Nike Dunk Low Retro', price: 3700, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/b1bcbca4-e853-4df7-b329-5be3c61ee057/NIKE+DUNK+LOW+RETRO.png' },
-        { id: 6, name: 'Nike Calm RealTree', price: 2100, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/b1eea62c-2891-4623-a9bd-410c4be02f24/NIKE+CALM+SLIDE+-+REALTREE.png' },
-        { id: 7, name: 'Nike Dunk Low Retro SE', price: 4700, image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcQgGHZwnwlj0qiByIvB-Aqf8VmOn-uGPwFRJpaFfaJ3DSLqD3HhGX5AQuj9PZwpEhsP0DbB3nVj5t_HkF1s1wsBVw27X527JMMQQenaCraQHMhu4j4ixnDRd38Oa42HSXUJkjJB5d8&usqp=CAc' },
-        { id: 8, name: 'Nike Air Monarch IV', price: 1900, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/d43b949c-246a-4964-8a5c-23f354a4e542/AIR+MONARCH+IV.png' },
-        { id: 9, name: 'Nike Zoom Vomero 5', price: 6000, image: 'https://static.nike.com/a/images/t_PDP_1728_v1/f_auto,q_auto:eco/6ee405ce-2fcb-4bdf-8a75-fea640ed4db7/NIKE+ZOOM+VOMERO+5.png' }
-      ]
-    }
+      shoes: [] // 1. เปลี่ยนเป็น Array ว่างเพื่อรอรับข้อมูลจาก Database
+    };
   },
-  
+  // 2. เพิ่มฟังก์ชัน created() เพื่อให้ VUE เรียกใช้ fetchProducts() ทันทีที่ Component ถูกสร้าง
+  async created() {
+    await this.fetchProducts();
+  },
   methods: {
-    addToCart(shoe) {
-      alert(`เพิ่ม ${shoe.name} ลงตะกร้าแล้ว!`)
+    // 3. เพิ่มฟังก์ชันสำหรับดึงข้อมูลสินค้าจาก Backend
+    async fetchProducts() {
+      try {
+        const response = await this.$axios.get('/api/products_handler.php');
+        // 4. จัดรูปแบบข้อมูลที่ได้รับจาก Backend ให้ตรงกับที่ Template ต้องการ
+        this.shoes = response.data.map(product => ({
+          id: product.variant_id, // ใช้ variant_id จากฐานข้อมูล
+          name: product.model_name,
+          price: product.selling_price,
+          image: product.image_url
+        }));
+      } catch (error) {
+        console.error('เกิดข้อผิดพลาดในการดึงข้อมูลสินค้า:', error);
+      }
+    },
+    // 5. แก้ไขฟังก์ชัน addToCart ให้ทำงานร่วมกับ Backend
+    async addToCart(shoe) {
+      // ดึงข้อมูลผู้ใช้จาก localStorage
+      const user = JSON.parse(localStorage.getItem('user'));
+
+      if (!user) {
+        alert('กรุณาเข้าสู่ระบบก่อนเพิ่มสินค้าลงในตะกร้า');
+        this.$router.push('/login');
+        return;
+      }
+
+      try {
+        // ส่ง Request ไปยัง cart_handler.php เพื่อเพิ่มสินค้า
+        await this.$axios.post('/api/cart_handler.php', {
+          user_id: user.user_id,
+          variant_id: shoe.id, // shoe.id คือ variant_id ที่เราได้มาจาก fetchProducts()
+          quantity: 1
+        });
+        alert(`เพิ่ม ${shoe.name} ลงตะกร้าแล้ว!`);
+      } catch (error) {
+        console.error('เกิดข้อผิดพลาดในการเพิ่มสินค้าลงตะกร้า:', error);
+        alert('เกิดข้อผิดพลาดในการเพิ่มสินค้าลงในตะกร้า');
+      }
     },
     goToCart() {
-      this.$router.push('/cart')
+      this.$router.push('/cart');
     }
   }
-}
+};
 </script>
 
 <style scoped>
