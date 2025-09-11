@@ -41,6 +41,7 @@ export default {
       ]
     }
   },
+  
   methods: {
     addToCart(shoe) {
       alert(`เพิ่ม ${shoe.name} ลงตะกร้าแล้ว!`)

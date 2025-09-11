@@ -58,7 +58,6 @@ export default {
   },
   computed: {
     totalPrice() {
-      // คำนวณราคารวมของสินค้าในตะกร้า
       return this.cartItems.reduce((sum, item) => {
         return sum + (parseFloat(item.selling_price) * item.quantity);
       }, 0);
@@ -68,7 +67,6 @@ export default {
     const userData = localStorage.getItem('user');
     if (userData) {
       this.user = JSON.parse(userData);
-      // เมื่อผู้ใช้ล็อกอินแล้ว, ให้ดึงข้อมูลตะกร้าทันที
       await this.fetchCartItems();
     } else {
         this.loading = false;
@@ -78,7 +76,6 @@ export default {
     async fetchCartItems() {
       this.loading = true;
       try {
-        // เรียก API เพื่อดึงข้อมูลสินค้าในตะกร้าของผู้ใช้ปัจจุบัน
         const response = await this.$axios.get(`/cart_handler.php?user_id=${this.user.user_id}`);
         this.cartItems = response.data;
       } catch (error) {
@@ -89,18 +86,16 @@ export default {
       }
     },
     async removeItem(cartItemId) {
-      if (!confirm('คุณต้องการลบสินค้านี้ออกจากตะกร้าใช่หรือไม่?')) {
-        return;
-      }
+      if (!confirm('คุณต้องการลบสินค้านี้ออกจากตะกร้าใช่หรือไม่?')) return;
+      
       try {
-        // เรียก API เพื่อลบสินค้าออกจากตะกร้า
         const response = await this.$axios.delete(`/cart_handler.php?cart_item_id=${cartItemId}&user_id=${this.user.user_id}`);
         alert(response.data.message);
-        // โหลดข้อมูลตะกร้าใหม่หลังจากลบสำเร็จ
-        await this.fetchCartItems();
+        await this.fetchCartItems(); // โหลดข้อมูลตะกร้าใหม่
       } catch (error) {
+        const errorMessage = error.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+        alert('เกิดข้อผิดพลาด: ' + errorMessage);
         console.error('Error removing item:', error);
-        alert('เกิดข้อผิดพลาดในการลบสินค้า');
       }
     }
   }
