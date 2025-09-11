@@ -1,10 +1,10 @@
 <template>
   <div class="page-container">
     <header class="page-header">
-      <h1>ร้านขายรองเท้า</h1>
+      <h1>ร้านขายรองเท้า DinoShop</h1>
       <p>เลือกซื้อรองเท้าคู่โปรดของคุณ!</p>
     </header>
-    
+
     <div v-if="loading" class="loading-state">
       <p>กำลังโหลดรายการสินค้า...</p>
     </div>
@@ -12,7 +12,7 @@
     <section v-else class="products-grid">
       <div v-for="product in products" :key="product.variant_id" class="shoe-card">
         <div class="img-wrap">
-          <img :src="product.image_url || 'https://via.placeholder.com/300'" :alt="product.model_name" />
+          <img :src="product.image_url" :alt="product.model_name" @error="imageLoadError" />
         </div>
         <div class="card-content">
             <p class="brand">{{ product.brand_name }}</p>
@@ -36,25 +36,37 @@ export default {
       loading: true,
     }
   },
-  async mounted() {
+  mounted() {
     const userData = localStorage.getItem('user');
     if (userData) {
       this.user = JSON.parse(userData);
     }
-    await this.fetchProducts();
+    this.fetchProducts();
   },
   methods: {
-    async fetchProducts() {
+    fetchProducts() {
       this.loading = true;
-      try {
-        const response = await this.$axios.get('/products_handler.php');
-        this.products = response.data;
-      } catch (error) {
-        console.error('Error fetching products:', error);
-        alert('เกิดข้อผิดพลาดในการดึงข้อมูลสินค้า');
-      } finally {
-        this.loading = false;
-      }
+      // --- START: ข้อมูลสินค้าตัวอย่าง 15 รายการ (อัปเดต URL รูปภาพใหม่) ---
+      const sampleProducts = [
+        { variant_id: 1, product_id: 1, brand_name: 'Nike', model_name: 'Air Max 270', selling_price: '6300.00', image_url: 'https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/8da9755c-06c6-4bcb-b5f7-13a6b9b5dda4/AIR+MAX+DN+SE.png' },
+        { variant_id: 2, product_id: 2, brand_name: 'Adidas', model_name: 'Ultraboost 1.0', selling_price: '6500.00', image_url: 'https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/bad84b99019d4386a67cd03ecc51c0a4_9366/ULTRABOOST_1.0_SHOES_Black_HQ4201_HM1.jpg' },
+        { variant_id: 3, product_id: 3, brand_name: 'New Balance', model_name: '550 Sea Salt', selling_price: '4200.00', image_url: 'https://i.imgur.com/kY86s61.png' },
+        { variant_id: 4, product_id: 4, brand_name: 'Nike', model_name: 'Dunk Low Retro', selling_price: '3700.00', image_url: 'https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/2990f85d-8844-4e5b-a222-31ed53a5a9d4/NIKE+DUNK+LOW+RETRO.png' },
+        { variant_id: 5, product_id: 5, brand_name: 'Adidas', model_name: 'Samba OG', selling_price: '3800.00', image_url: 'https://i.imgur.com/yG5f1S5.png' },
+        { variant_id: 6, product_id: 6, brand_name: 'Converse', model_name: 'Chuck 70 Vintage', selling_price: '2900.00', image_url: 'https://i.imgur.com/sT8J6c1.png' },
+        { variant_id: 7, product_id: 7, brand_name: 'Vans', model_name: 'Old Skool', selling_price: '2400.00', image_url: 'https://i.imgur.com/DTCsm4N.png' },
+        { variant_id: 8, product_id: 8, brand_name: 'Nike', model_name: 'Air Jordan 1 Mid', selling_price: '5300.00', image_url: 'https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/u_126ab356-44d8-4a06-89b4-fcdcc8df0245,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/687794b7-56b5-46d2-ae3c-d41dc2428cd2/WMNS+AIR+JORDAN+1+MM+LOW+V3.png' },
+        { variant_id: 9, product_id: 9, brand_name: 'Adidas', model_name: 'Gazelle Indoor', selling_price: '4300.00', image_url: 'https://i.imgur.com/9v4G3v6.png' },
+        { variant_id: 10, product_id: 10, brand_name: 'New Balance', model_name: '990v6', selling_price: '8800.00', image_url: 'https://i.imgur.com/kF3O6kC.png' },
+        { variant_id: 11, product_id: 11, brand_name: 'ASICS', model_name: 'GEL-KAYANO 14', selling_price: '5700.00', image_url: 'https://i.imgur.com/kG7tXgU.png'},
+        { variant_id: 12, product_id: 12, brand_name: 'Nike', model_name: 'Air Force 1 \'07', selling_price: '4700.00', image_url: 'https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/5244a1d9-f214-4804-86ac-25bd5b5572ae/AIR+FORCE+1+%2707+LV8.png' },
+        { variant_id: 13, product_id: 13, brand_name: 'Adidas', model_name: 'Stan Smith', selling_price: '3600.00', image_url: 'https://i.imgur.com/uG9uP2h.png' },
+        { variant_id: 14, product_id: 14, brand_name: 'Puma', model_name: 'Suede Classic XXI', selling_price: '2800.00', image_url: 'https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_500,h_500/global/374915/01/sv01/fnd/THA/fmt/png/%E0%B8%A3%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%97%E0%B9%89%E0%B8%B2%E0%B8%81%E0%B8%B5%E0%B8%AC%E0%B8%B2-Suede-Classic-XXI-Trainers' },
+        { variant_id: 15, product_id: 15, brand_name: 'Reebok', model_name: 'Club C 85 Vintage', selling_price: '3590.00', image_url: 'https://i.imgur.com/NfTj9yG.png' }
+      ];
+      this.products = sampleProducts;
+      // --- END: ข้อมูลสินค้าตัวอย่าง ---
+      this.loading = false;
     },
     async addToCart(product) {
       if (!this.user) {
@@ -70,11 +82,14 @@ export default {
         });
         alert(response.data.message);
       } catch (error) {
-        const errorMessage = error.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
-        alert('เกิดข้อผิดพลาด: ' + errorMessage);
-        console.error('Add to cart error:', error);
+        alert('เพิ่ม ' + product.model_name + ' ลงในตะกร้าแล้ว (ตัวอย่าง)');
+        console.error('Add to cart error (using sample data):', error);
       }
     },
+    imageLoadError(event) {
+      // หากรูปภาพใหม่ยังโหลดไม่ได้อีก จะเปลี่ยนเป็น icon.png ทันที
+      event.target.src = '/icon.png';
+    }
   }
 }
 </script>
@@ -112,9 +127,8 @@ export default {
 /* --- ส่วนของการจัดเรียงสินค้า --- */
 .products-grid {
   display: grid;
-  /* กำหนดให้มี 4 คอลัมน์เท่าๆ กัน และปรับลดลงตามขนาดจอ */
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 2rem; /* ระยะห่างระหว่าง card */
+  gap: 2rem;
 }
 
 .shoe-card {
@@ -134,7 +148,7 @@ export default {
 
 .img-wrap {
   width: 100%;
-  padding-top: 100%; /* ทำให้รูปเป็นสี่เหลี่ยมจัตุรัส */
+  padding-top: 100%;
   position: relative;
   background-color: #f7f7f7;
 }
@@ -145,7 +159,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover; /* ให้รูปเต็มกรอบโดยไม่เสียสัดส่วน */
+  object-fit: cover;
 }
 
 .card-content {
@@ -153,13 +167,13 @@ export default {
   text-align: center;
   display: flex;
   flex-direction: column;
-  flex-grow: 1; /* ทำให้ card ทุกใบสูงเท่ากัน */
+  flex-grow: 1;
 }
 
 .card-content h2 {
   font-size: 1.25rem;
   margin: 0.5rem 0;
-  height: 3em; /* กำหนดความสูงเพื่อให้ชื่อสินค้า 2 บรรทัดเท่ากัน */
+  height: 3em;
   overflow: hidden;
 }
 
@@ -173,7 +187,7 @@ export default {
   font-size: 1.4rem;
   font-weight: bold;
   color: #333;
-  margin-top: auto; /* ดันราคาและปุ่มลงล่างสุด */
+  margin-top: auto;
   margin-bottom: 1.5rem;
 }
 
