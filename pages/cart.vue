@@ -1,120 +1,135 @@
 <template>
-    <div class="cart-container">
-        <h1>ตะกร้าสินค้า</h1>
-        <div v-if="cartItems.length === 0" class="empty-cart">
-            ไม่มีสินค้าที่เลือก
-        </div>
-        <div v-else>
-            <table class="cart-table">
-                <thead>
-                    <tr>
-                        <th>สินค้า</th>
-                        <th>จำนวน</th>
-                        <th>ราคา/ชิ้น</th>
-                        <th>ราคารวม</th>
-                        <th>ลบ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="item in cartItems" :key="item.id">
-                        <td>{{ item.name }}</td>
-                        <td>{{ item.quantity }}</td>
-                        <td>{{ formatPrice(item.price) }}</td>
-                        <td>{{ formatPrice(item.price * item.quantity) }}</td>
-                        <td>
-                            <button @click="removeItem(item.id)" class="remove-btn">ลบ</button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <div class="cart-summary">
-                <span>ราคารวมทั้งหมด: </span>
-                <span class="total-price">{{ formatPrice(totalPrice) }} บาท</span>
-            </div>
-        </div>
+  <div class="cart-page-container">
+    <h1>ตะกร้าสินค้าของคุณ</h1>
+
+    <div v-if="loading" class="loading-state">
+      <p>กำลังโหลดข้อมูลตะกร้า...</p>
     </div>
+
+    <div v-else-if="!user" class="not-logged-in">
+      <p>กรุณา <NuxtLink to="/login">เข้าสู่ระบบ</NuxtLink> เพื่อดูตะกร้าสินค้าของคุณ</p>
+    </div>
+
+    <div v-else-if="cartItems.length === 0" class="empty-cart">
+      <p>ตะกร้าของคุณว่างเปล่า</p>
+      <NuxtLink to="/" class="shopping-button">เลือกซื้อสินค้าต่อ</NuxtLink>
+    </div>
+
+    <div v-else class="cart-content">
+      <div class="cart-items-list">
+        <div v-for="item in cartItems" :key="item.cart_item_id" class="cart-item-card">
+          <img :src="item.image_url || 'https://via.placeholder.com/150'" :alt="item.model_name" class="item-image">
+          <div class="item-details">
+            <h2>{{ item.model_name }}</h2>
+            <p class="item-price">฿{{ parseFloat(item.selling_price).toFixed(2) }}</p>
+            <p class="item-quantity">จำนวน: {{ item.quantity }}</p>
+          </div>
+          <button @click="removeItem(item.cart_item_id)" class="remove-button" title="ลบสินค้า">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="cart-summary">
+        <h2>สรุปรายการสั่งซื้อ</h2>
+        <div class="summary-row">
+          <span>ราคาสินค้าทั้งหมด</span>
+          <span>฿{{ totalPrice.toFixed(2) }}</span>
+        </div>
+        <hr>
+        <div class="summary-row total">
+          <span>ยอดสุทธิ</span>
+          <span>฿{{ totalPrice.toFixed(2) }}</span>
+        </div>
+        <button class="checkout-button">ไปที่หน้าชำระเงิน</button>
+      </div>
+    </div>
+  </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-
-// ตัวอย่าง mock ข้อมูล cart (ควรเชื่อมกับ store หรือ localStorage จริง)
-const cartItems = ref([
-    // ตัวอย่างสินค้า
-    // { id: 1, name: 'สินค้า A', price: 100, quantity: 2 },
-    // { id: 2, name: 'สินค้า B', price: 150, quantity: 1 },
-])
-
-// คำนวณราคารวม
-const totalPrice = computed(() =>
-    cartItems.value.reduce((sum, item) => sum + item.price * item.quantity, 0)
-)
-
-// ลบสินค้าออกจากตะกร้า
-function removeItem(id) {
-    cartItems.value = cartItems.value.filter(item => item.id !== id)
-}
-
-// ฟอร์แมตราคา
-function formatPrice(price) {
-    return price.toLocaleString('th-TH', { minimumFractionDigits: 2 })
-}
+<script>
+export default {
+  data() {
+    return {
+      user: null,
+      cartItems: [],
+      loading: true,
+    };
+  },
+  computed: {
+    totalPrice() {
+      // คำนวณราคารวมของสินค้าในตะกร้า
+      return this.cartItems.reduce((sum, item) => {
+        return sum + (parseFloat(item.selling_price) * item.quantity);
+      }, 0);
+    }
+  },
+  async mounted() {
+    const userData = localStorage.getItem('user');
+    if (userData) {
+      this.user = JSON.parse(userData);
+      // เมื่อผู้ใช้ล็อกอินแล้ว, ให้ดึงข้อมูลตะกร้าทันที
+      await this.fetchCartItems();
+    } else {
+        this.loading = false;
+    }
+  },
+  methods: {
+    async fetchCartItems() {
+      this.loading = true;
+      try {
+        // เรียก API เพื่อดึงข้อมูลสินค้าในตะกร้าของผู้ใช้ปัจจุบัน
+        const response = await this.$axios.get(`/cart_handler.php?user_id=${this.user.user_id}`);
+        this.cartItems = response.data;
+      } catch (error) {
+        console.error('Error fetching cart items:', error);
+        alert('เกิดข้อผิดพลาดในการโหลดข้อมูลตะกร้า');
+      } finally {
+        this.loading = false;
+      }
+    },
+    async removeItem(cartItemId) {
+      if (!confirm('คุณต้องการลบสินค้านี้ออกจากตะกร้าใช่หรือไม่?')) {
+        return;
+      }
+      try {
+        // เรียก API เพื่อลบสินค้าออกจากตะกร้า
+        const response = await this.$axios.delete(`/cart_handler.php?cart_item_id=${cartItemId}&user_id=${this.user.user_id}`);
+        alert(response.data.message);
+        // โหลดข้อมูลตะกร้าใหม่หลังจากลบสำเร็จ
+        await this.fetchCartItems();
+      } catch (error) {
+        console.error('Error removing item:', error);
+        alert('เกิดข้อผิดพลาดในการลบสินค้า');
+      }
+    }
+  }
+};
 </script>
 
 <style scoped>
-.cart-container {
-    max-width: 700px;
-    margin: 40px auto;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-    padding: 32px;
-}
-h1 {
-    text-align: center;
-    margin-bottom: 24px;
-    color: #2d3748;
-}
-.cart-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 24px;
-}
-.cart-table th, .cart-table td {
-    padding: 12px;
-    border-bottom: 1px solid #e2e8f0;
-    text-align: center;
-}
-.cart-table th {
-    background: #f7fafc;
-    color: #4a5568;
-}
-.remove-btn {
-    background: #e53e3e;
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 16px;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-.remove-btn:hover {
-    background: #c53030;
-}
-.cart-summary {
-    text-align: right;
-    font-size: 1.2em;
-    margin-top: 16px;
-}
-.total-price {
-    color: #3182ce;
-    font-weight: bold;
-    margin-left: 8px;
-}
-.empty-cart {
-    text-align: center;
-    color: #a0aec0;
-    font-size: 1.1em;
-    padding: 40px 0;
+.cart-page-container { max-width: 1200px; margin: 2rem auto; padding: 1rem; font-family: 'Sarabun', sans-serif; }
+h1 { text-align: center; margin-bottom: 2rem; }
+.loading-state, .empty-cart, .not-logged-in { text-align: center; padding: 4rem 0; color: #888; font-size: 1.2rem; }
+.shopping-button { display: inline-block; margin-top: 1rem; padding: 0.8rem 1.5rem; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; transition: background-color 0.2s; }
+.shopping-button:hover { background-color: #0056b3; }
+.cart-content { display: flex; flex-direction: row; gap: 2rem; flex-wrap: wrap; }
+.cart-items-list { flex: 3; min-width: 300px; }
+.cart-item-card { display: flex; align-items: center; gap: 1.5rem; padding: 1.5rem; border: 1px solid #eee; border-radius: 8px; margin-bottom: 1rem; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.item-image { width: 120px; height: 120px; object-fit: cover; border-radius: 4px; }
+.item-details { flex-grow: 1; }
+.item-details h2 { font-size: 1.3rem; margin: 0 0 0.5rem 0; }
+.item-price { font-size: 1.2rem; color: #333; font-weight: bold; }
+.item-quantity { color: #666; }
+.remove-button { background: none; border: none; color: #dc3545; font-size: 1.5rem; cursor: pointer; padding: 0.5rem; transition: color 0.2s; }
+.remove-button:hover { color: #a71d2a; }
+.cart-summary { flex: 1; min-width: 300px; padding: 1.5rem; border: 1px solid #eee; border-radius: 8px; height: fit-content; background: #f9f9f9; }
+.cart-summary h2 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 1rem; }
+.summary-row { display: flex; justify-content: space-between; margin: 1.5rem 0; font-size: 1.1rem; }
+.summary-row.total { font-weight: bold; font-size: 1.3rem; }
+.checkout-button { width: 100%; padding: 1rem; background-color: #28a745; color: white; border: none; border-radius: 5px; font-size: 1.2rem; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; }
+.checkout-button:hover { background-color: #218838; }
+@media (max-width: 768px) {
+  .cart-content { flex-direction: column; }
 }
 </style>

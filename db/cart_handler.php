@@ -7,6 +7,7 @@ $data = json_decode(file_get_contents("php://input"));
 
 // --- ตรวจสอบว่ามี user_id ส่งมาหรือไม่ (ยกเว้น OPTIONS method) ---
 if ($method != 'OPTIONS') {
+    // รับ user_id จาก GET parameter หรือจาก JSON body
     $user_id = isset($_GET['user_id']) ? intval($_GET['user_id']) : (isset($data->user_id) ? intval($data->user_id) : 0);
 
     if ($user_id <= 0) {
@@ -43,26 +44,26 @@ function get_or_create_cart_id($conn, $user_id) {
 switch ($method) {
     case 'GET': // ดึงข้อมูลสินค้าในตะกร้า
         $cart_id = get_or_create_cart_id($conn, $user_id);
-        
-        $sql = "SELECT 
-                    ci.cart_item_id, 
-                    ci.quantity, 
-                    p.product_id, 
-                    p.model_name, 
-                    pv.variant_id, 
-                    pv.selling_price, 
+
+        $sql = "SELECT
+                    ci.cart_item_id,
+                    ci.quantity,
+                    p.product_id,
+                    p.model_name,
+                    pv.variant_id,
+                    pv.selling_price,
                     pv.image_url
                 FROM cart_items ci
                 JOIN product_variants pv ON ci.variant_id = pv.variant_id
                 JOIN products p ON pv.product_id = p.product_id
                 WHERE ci.cart_id = ?";
-        
+
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("i", $cart_id);
         $stmt->execute();
         $result = $stmt->get_result();
         $cart_items = $result->fetch_all(MYSQLI_ASSOC);
-        
+
         http_response_code(200);
         echo json_encode($cart_items);
         $stmt->close();
@@ -100,7 +101,7 @@ switch ($method) {
             $stmt_insert->execute();
             $stmt_insert->close();
         }
-        
+
         http_response_code(201);
         echo json_encode(['message' => 'เพิ่มสินค้าลงตะกร้าสำเร็จ']);
         $stmt_check->close();
@@ -125,7 +126,7 @@ switch ($method) {
         }
         $stmt->close();
         break;
-        
+
     default:
         http_response_code(405); // Method Not Allowed
         echo json_encode(['message' => 'Method Not Allowed']);
