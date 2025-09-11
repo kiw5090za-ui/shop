@@ -66,8 +66,13 @@ export default {
   async mounted() {
     const userData = localStorage.getItem('user');
     if (userData) {
-      this.user = JSON.parse(userData);
-      await this.fetchCartItems();
+      try {
+        this.user = JSON.parse(userData);
+        await this.fetchCartItems();
+      } catch(e) {
+        localStorage.removeItem('user');
+        this.loading = false;
+      }
     } else {
         this.loading = false;
     }
@@ -75,6 +80,10 @@ export default {
   methods: {
     async fetchCartItems() {
       this.loading = true;
+      if (!this.user) {
+        this.loading = false;
+        return;
+      }
       try {
         const response = await this.$axios.get(`/cart_handler.php?user_id=${this.user.user_id}`);
         this.cartItems = response.data;
@@ -91,7 +100,7 @@ export default {
       try {
         const response = await this.$axios.delete(`/cart_handler.php?cart_item_id=${cartItemId}&user_id=${this.user.user_id}`);
         alert(response.data.message);
-        await this.fetchCartItems(); // โหลดข้อมูลตะกร้าใหม่
+        await this.fetchCartItems();
       } catch (error) {
         const errorMessage = error.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
         alert('เกิดข้อผิดพลาด: ' + errorMessage);
