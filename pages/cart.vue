@@ -41,7 +41,7 @@
           <span>ยอดสุทธิ</span>
           <span>฿{{ totalPrice.toFixed(2) }}</span>
         </div>
-        <button class="checkout-button">ไปที่หน้าชำระเงิน</button>
+        <NuxtLink to="/checkout" class="checkout-button">ไปที่หน้าชำระเงิน</NuxtLink>
       </div>
     </div>
   </div>
