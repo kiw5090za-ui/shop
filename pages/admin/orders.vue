@@ -11,20 +11,45 @@
           <th>ID</th>
           <th>วันที่สั่งซื้อ</th>
           <th>ลูกค้า</th>
-          <th>ที่อยู่จัดส่ง</th>
+          <th>รายการสินค้า</th>
           <th>ยอดรวม</th>
           <th>สถานะ</th>
-          <th>จัดการ</th> </tr>
+          <th>จัดการ</th>
+        </tr>
       </thead>
       <tbody>
         <tr v-for="order in orders" :key="order.order_id">
           <td>{{ order.order_id }}</td>
           <td>{{ formatDateTime(order.order_date) }}</td>
-          <td>{{ order.first_name }} {{ order.last_name }}</td>
-          <td>{{ order.address_line1 }}, {{ order.city }} {{ order.postal_code }}</td>
+          <td>
+            {{ order.first_name }} {{ order.last_name }}<br />
+            <small>{{ order.address_line1 }}, {{ order.city }}</small>
+          </td>
+          <td>
+            <div v-if="order.items && order.items.length > 0">
+              <div
+                v-for="item in order.items"
+                :key="item.variant_id"
+                class="product-item"
+              >
+                <img
+                  :src="item.image_url"
+                  alt="Product Image"
+                  class="product-image"
+                />
+                <div class="product-details">
+                  <span>{{ item.model_name }}</span>
+                  <small>จำนวน: {{ item.quantity }}</small>
+                </div>
+              </div>
+            </div>
+            <div v-else>ไม่มีข้อมูลสินค้า</div>
+          </td>
           <td>฿{{ parseFloat(order.total_amount).toFixed(2) }}</td>
           <td>
-            <span :class="['status', `status-${order.order_status.toLowerCase()}`]">
+            <span
+              :class="['status', `status-${order.order_status.toLowerCase()}`]"
+            >
               {{ order.order_status }}
             </span>
           </td>
@@ -81,21 +106,23 @@ export default {
       };
       return new Date(dateTimeString).toLocaleString('th-TH', options);
     },
-    // --- ฟังก์ชันที่เพิ่มเข้ามาใหม่ ---
     async shipOrder(order) {
-      if (!confirm(`คุณต้องการยืนยันการจัดส่งออเดอร์ #${order.order_id} ใช่หรือไม่?`)) {
+      if (
+        !confirm(`คุณต้องการยืนยันการจัดส่งออเดอร์ #${order.order_id} ใช่หรือไม่?`)
+      ) {
         return;
       }
       try {
         const response = await this.$axios.post('/admin_orders_handler.php', {
           order_id: order.order_id,
-          status: 'shipped' // กำหนดสถานะใหม่เป็น 'shipped'
+          status: 'shipped',
         });
 
         alert(response.data.message);
 
-        // อัปเดตสถานะในหน้าเว็บทันทีโดยไม่ต้องรีเฟรช
-        const orderToUpdate = this.orders.find(o => o.order_id === order.order_id);
+        const orderToUpdate = this.orders.find(
+          (o) => o.order_id === order.order_id
+        );
         if (orderToUpdate) {
           orderToUpdate.order_status = 'shipped';
         }
@@ -103,7 +130,7 @@ export default {
         alert('เกิดข้อผิดพลาดในการอัปเดตสถานะ');
         console.error('Ship order error:', error);
       }
-    }
+    },
   },
 };
 </script>
@@ -113,10 +140,11 @@ export default {
   width: 100%;
   border-collapse: collapse;
   margin-top: 1rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   background-color: #fff;
 }
-.order-table th, .order-table td {
+.order-table th,
+.order-table td {
   border: 1px solid #ddd;
   padding: 12px 15px;
   text-align: left;
@@ -159,8 +187,6 @@ export default {
 .status-cancelled {
   background-color: #dc3545;
 }
-
-/* --- สไตล์สำหรับปุ่มจัดส่ง --- */
 .ship-btn {
   background-color: #007bff;
   color: white;
@@ -173,5 +199,34 @@ export default {
 }
 .ship-btn:hover {
   background-color: #0056b3;
+}
+/* --- สไตล์สำหรับรายการสินค้า --- */
+.product-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.product-item:last-child {
+  margin-bottom: 0;
+}
+.product-image {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  margin-right: 10px;
+  border-radius: 4px;
+  border: 1px solid #eee;
+}
+.product-details {
+  display: flex;
+  flex-direction: column;
+}
+.product-details small {
+  color: #666;
+  font-size: 0.85rem;
+}
+td small {
+  font-size: 0.85rem;
+  color: #555;
 }
 </style>
