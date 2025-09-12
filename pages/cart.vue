@@ -22,7 +22,14 @@
           <div class="item-details">
             <h2>{{ item.model_name }}</h2>
             <p class="item-price">฿{{ parseFloat(item.selling_price).toFixed(2) }}</p>
-            <p class="item-quantity">จำนวน: {{ item.quantity }}</p>
+          </div>
+          <div class="item-quantity">
+            <button @click="updateQuantity(item, item.quantity - 1)" class="quantity-btn">-</button>
+            <span>{{ item.quantity }}</span>
+            <button @click="updateQuantity(item, item.quantity + 1)" class="quantity-btn">+</button>
+          </div>
+          <div class="item-total-price">
+            ฿{{ (item.selling_price * item.quantity).toFixed(2) }}
           </div>
           <button @click="removeItem(item.cart_item_id)" class="remove-button" title="ลบสินค้า">
             <i class="fas fa-trash"></i>
@@ -94,13 +101,37 @@ export default {
         this.loading = false;
       }
     },
+    async updateQuantity(item, newQuantity) {
+      if (newQuantity < 1) {
+        // ถ้าจำนวนน้อยกว่า 1 ให้ลบสินค้านั้นออก
+        this.removeItem(item.cart_item_id);
+        return;
+      }
+      try {
+        await this.$axios.put('/cart_handler.php', {
+          user_id: this.user.user_id,
+          cart_item_id: item.cart_item_id,
+          quantity: newQuantity
+        });
+        // อัปเดตข้อมูลในหน้าเว็บทันทีเพื่อการตอบสนองที่รวดเร็ว
+        const cartItem = this.cartItems.find(i => i.cart_item_id === item.cart_item_id);
+        if (cartItem) {
+            cartItem.quantity = newQuantity;
+        }
+      } catch (error) {
+        const errorMessage = error.response?.data?.message || 'เกิดข้อผิดพลาดในการอัปเดตจำนวนสินค้า';
+        alert('เกิดข้อผิดพลาด: ' + errorMessage);
+        console.error('Error updating quantity:', error);
+      }
+    },
     async removeItem(cartItemId) {
       if (!confirm('คุณต้องการลบสินค้านี้ออกจากตะกร้าใช่หรือไม่?')) return;
       
       try {
         const response = await this.$axios.delete(`/cart_handler.php?cart_item_id=${cartItemId}&user_id=${this.user.user_id}`);
         alert(response.data.message);
-        await this.fetchCartItems();
+        // ลบรายการออกจาก Array ในหน้าเว็บโดยไม่ต้องโหลดใหม่
+        this.cartItems = this.cartItems.filter(item => item.cart_item_id !== cartItemId);
       } catch (error) {
         const errorMessage = error.response?.data?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
         alert('เกิดข้อผิดพลาด: ' + errorMessage);
@@ -119,20 +150,30 @@ h1 { text-align: center; margin-bottom: 2rem; }
 .shopping-button:hover { background-color: #0056b3; }
 .cart-content { display: flex; flex-direction: row; gap: 2rem; flex-wrap: wrap; }
 .cart-items-list { flex: 3; min-width: 300px; }
-.cart-item-card { display: flex; align-items: center; gap: 1.5rem; padding: 1.5rem; border: 1px solid #eee; border-radius: 8px; margin-bottom: 1rem; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-.item-image { width: 120px; height: 120px; object-fit: cover; border-radius: 4px; }
+.cart-item-card { display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: 1.5rem; padding: 1.5rem; border: 1px solid #eee; border-radius: 8px; margin-bottom: 1rem; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.item-image { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; }
 .item-details { flex-grow: 1; }
-.item-details h2 { font-size: 1.3rem; margin: 0 0 0.5rem 0; }
-.item-price { font-size: 1.2rem; color: #333; font-weight: bold; }
-.item-quantity { color: #666; }
+.item-details h2 { font-size: 1.2rem; margin: 0 0 0.5rem 0; }
+.item-price { font-size: 1rem; color: #666; }
+.item-quantity { display: flex; align-items: center; gap: 0.75rem; }
+.item-quantity span { font-weight: bold; min-width: 20px; text-align: center; }
+.quantity-btn { width: 30px; height: 30px; border: 1px solid #ddd; background-color: #f9f9f9; border-radius: 50%; cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.quantity-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.item-total-price { font-weight: bold; font-size: 1.2rem; min-width: 100px; text-align: right; }
 .remove-button { background: none; border: none; color: #dc3545; font-size: 1.5rem; cursor: pointer; padding: 0.5rem; transition: color 0.2s; }
 .remove-button:hover { color: #a71d2a; }
 .cart-summary { flex: 1; min-width: 300px; padding: 1.5rem; border: 1px solid #eee; border-radius: 8px; height: fit-content; background: #f9f9f9; }
 .cart-summary h2 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 1rem; }
 .summary-row { display: flex; justify-content: space-between; margin: 1.5rem 0; font-size: 1.1rem; }
 .summary-row.total { font-weight: bold; font-size: 1.3rem; }
-.checkout-button { width: 100%; padding: 1rem; background-color: #28a745; color: white; border: none; border-radius: 5px; font-size: 1.2rem; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; }
+.checkout-button { display: block; text-align: center; width: 100%; padding: 1rem; background-color: #28a745; color: white; border: none; border-radius: 5px; font-size: 1.2rem; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; text-decoration: none; }
 .checkout-button:hover { background-color: #218838; }
+@media (max-width: 900px) {
+  .cart-item-card { grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; gap: 1rem; }
+  .item-image { grid-row: 1 / 3; }
+  .item-total-price { text-align: left; grid-column: 2; }
+  .remove-button { grid-column: 3; grid-row: 1 / 3; }
+}
 @media (max-width: 768px) {
   .cart-content { flex-direction: column; }
 }

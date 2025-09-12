@@ -4,11 +4,12 @@ include 'connectdb.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $data = json_decode(file_get_contents("php://input"));
 
+// --- ตรวจสอบ user_id สำหรับทุก method ยกเว้น OPTIONS ---
 if ($method != 'OPTIONS') {
     $user_id = isset($_GET['user_id']) ? intval($_GET['user_id']) : (isset($data->user_id) ? intval($data->user_id) : 0);
 
     if ($user_id <= 0) {
-        http_response_code(403);
+        http_response_code(403); // Forbidden
         echo json_encode(['message' => 'จำเป็นต้องเข้าสู่ระบบก่อน']);
         exit();
     }
@@ -76,6 +77,43 @@ switch ($method) {
         echo json_encode(['message' => 'เพิ่มสินค้าลงตะกร้าสำเร็จ']);
         break;
 
+    case 'PUT':
+        if (!isset($data->cart_item_id) || !isset($data->quantity)) {
+            http_response_code(400);
+            echo json_encode(['message' => 'ข้อมูลไม่ครบถ้วน']);
+            exit();
+        }
+
+        $cart_item_id = intval($data->cart_item_id);
+        $quantity = intval($data->quantity);
+
+        if ($quantity <= 0) {
+            http_response_code(400);
+            echo json_encode(['message' => 'จำนวนต้องมากกว่า 0']);
+            exit();
+        }
+        
+        $stmt_check = $conn->prepare("SELECT c.user_id FROM cart_items ci JOIN carts c ON ci.cart_id = c.cart_id WHERE ci.cart_item_id = ?");
+        $stmt_check->bind_param("i", $cart_item_id);
+        $stmt_check->execute();
+        $result_check = $stmt_check->get_result();
+        if ($result_check->num_rows === 0 || $result_check->fetch_assoc()['user_id'] != $user_id) {
+            http_response_code(403);
+            echo json_encode(['message' => 'ไม่มีสิทธิ์แก้ไขสินค้านี้']);
+            exit();
+        }
+
+        $stmt = $conn->prepare("UPDATE cart_items SET quantity = ? WHERE cart_item_id = ?");
+        $stmt->bind_param("ii", $quantity, $cart_item_id);
+
+        if ($stmt->execute()) {
+            echo json_encode(['message' => 'อัปเดตจำนวนสินค้าสำเร็จ']);
+        } else {
+            http_response_code(500);
+            echo json_encode(['message' => 'เกิดข้อผิดพลาดในการอัปเดต']);
+        }
+        break;
+
     case 'DELETE':
         $cart_item_id = isset($_GET['cart_item_id']) ? intval($_GET['cart_item_id']) : 0;
         if ($cart_item_id <= 0) {
@@ -83,6 +121,17 @@ switch ($method) {
             echo json_encode(['message' => 'ไม่ได้ระบุรหัสสินค้าในตะกร้า']);
             exit();
         }
+        
+        $stmt_check = $conn->prepare("SELECT c.user_id FROM cart_items ci JOIN carts c ON ci.cart_id = c.cart_id WHERE ci.cart_item_id = ?");
+        $stmt_check->bind_param("i", $cart_item_id);
+        $stmt_check->execute();
+        $result_check = $stmt_check->get_result();
+        if ($result_check->num_rows === 0 || $result_check->fetch_assoc()['user_id'] != $user_id) {
+            http_response_code(403);
+            echo json_encode(['message' => 'ไม่มีสิทธิ์ลบสินค้านี้']);
+            exit();
+        }
+        
         $stmt = $conn->prepare("DELETE FROM cart_items WHERE cart_item_id = ?");
         $stmt->bind_param("i", $cart_item_id);
         if ($stmt->execute()) {

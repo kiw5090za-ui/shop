@@ -69,6 +69,11 @@ try {
     $stmt_cart_items->bind_param("i", $user_id);
     $stmt_cart_items->execute();
     $cart_items_result = $stmt_cart_items->get_result();
+    
+    // ตรวจสอบว่ามีสินค้าในตะกร้าหรือไม่
+    if ($cart_items_result->num_rows === 0) {
+        throw new Exception("ไม่พบสินค้าในตะกร้า");
+    }
 
     // 4. ย้ายสินค้าจากตะกร้าไปยัง order_items และตัดสต็อก
     while ($item = $cart_items_result->fetch_assoc()) {
