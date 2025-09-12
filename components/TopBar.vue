@@ -8,6 +8,7 @@
         <NuxtLink to="/register">สมัครสามชิก</NuxtLink>
         <NuxtLink to="/login">เข้าสู่ระบบ</NuxtLink>
          <NuxtLink to="/cart">ตะกร้าสินค้า</NuxtLink>
+         <NuxtLink to="/order-status">สถานะการสั่งซื้อ</NuxtLink>
         <NuxtLink to="/contact">ติดต่อเรา</NuxtLink>
         <NuxtLink to="/logout">ออกจากระบบ</NuxtLink>
       </div>

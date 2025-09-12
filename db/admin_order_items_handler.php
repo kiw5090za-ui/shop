@@ -72,9 +72,57 @@ if ($method === 'POST') {
         echo json_encode(['message' => 'เกิดข้อผิดพลาด: ' . $e->getMessage()]);
     }
 }
-// --- ส่วนของการลบยังคงใช้ 'DELETE' เหมือนเดิม ---
+// --- ส่วนของการลบรายการสินค้าออกจากออเดอร์ ---
 elseif ($method === 'DELETE') {
-    // ... โค้ดส่วนนี้เหมือนเดิมทั้งหมด ...
+    $order_item_id = isset($_GET['order_item_id']) ? intval($_GET['order_item_id']) : 0;
+
+    if ($order_item_id <= 0) {
+        http_response_code(400);
+        echo json_encode(['message' => 'ไม่ได้ระบุรหัสรายการสินค้า']);
+        exit();
+    }
+    
+    $conn->begin_transaction();
+    try {
+        // 1. ดึงข้อมูลสินค้าที่จะลบเพื่อนำไปคำนวณ
+        $stmt_get = $conn->prepare("SELECT order_id, variant_id, quantity, price_per_unit FROM order_items WHERE order_item_id = ?");
+        $stmt_get->bind_param("i", $order_item_id);
+        $stmt_get->execute();
+        $item_result = $stmt_get->get_result();
+        
+        if ($item_result->num_rows === 0) {
+            throw new Exception("ไม่พบรายการสินค้าในออเดอร์");
+        }
+        $item = $item_result->fetch_assoc();
+        $order_id = $item['order_id'];
+        $variant_id = $item['variant_id'];
+        $quantity_to_restock = $item['quantity'];
+        $amount_to_refund = $item['price_per_unit'] * $quantity_to_restock;
+
+        // 2. คืนสต็อกสินค้า
+        $stmt_restock = $conn->prepare("UPDATE product_variants SET quantity_in_stock = quantity_in_stock + ? WHERE variant_id = ?");
+        $stmt_restock->bind_param("ii", $quantity_to_restock, $variant_id);
+        $stmt_restock->execute();
+
+        // 3. ลบสินค้าออกจากตาราง order_items
+        $stmt_delete = $conn->prepare("DELETE FROM order_items WHERE order_item_id = ?");
+        $stmt_delete->bind_param("i", $order_item_id);
+        $stmt_delete->execute();
+
+        // 4. อัปเดตยอดรวมของออเดอร์
+        $stmt_update_order = $conn->prepare("UPDATE orders SET total_amount = total_amount - ? WHERE order_id = ?");
+        $stmt_update_order->bind_param("di", $amount_to_refund, $order_id);
+        $stmt_update_order->execute();
+
+        $conn->commit();
+        http_response_code(200);
+        echo json_encode(['message' => 'ลบสินค้าออกจากออเดอร์ และนำกลับเข้าสต็อกแล้ว']);
+
+    } catch (Exception $e) {
+        $conn->rollback();
+        http_response_code(500);
+        echo json_encode(['message' => 'เกิดข้อผิดพลาดในการลบสินค้า: ' . $e->getMessage()]);
+    }
 } else {
     http_response_code(405);
     echo json_encode(['message' => 'Method Not Allowed']);

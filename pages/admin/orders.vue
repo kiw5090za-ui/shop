@@ -19,7 +19,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="order in orders" :key="order.order_id">
+        <tr v-for="order in orders" :key="order.order_id" :class="{ 'cancelled-order': order.order_status === 'cancelled' }">
           <td>{{ order.order_id }}</td>
           <td>{{ formatDateTime(order.order_date) }}</td>
           <td>
@@ -48,15 +48,15 @@
           </td>
           <td>฿{{ parseFloat(order.total_amount).toFixed(2) }}</td>
           <td>
-            <span :class="['status', `status-${order.order_status.toLowerCase()}`]">
-              {{ order.order_status }}
-            </span>
+            <select v-model="order.order_status" @change="updateOrderStatus(order, $event)" 
+                    :class="['status-select', `status-${order.order_status.toLowerCase()}`]">
+              <option v-for="status in statuses" :key="status" :value="status">
+                {{ status }}
+              </option>
+            </select>
           </td>
           <td>
             <div class="action-buttons">
-              <button v-if="order.order_status === 'paid'" @click="shipOrder(order)" class="ship-btn">
-                จัดส่ง
-              </button>
               <button @click="deleteOrder(order.order_id)" class="order-delete-btn">
                 ลบออเดอร์
               </button>
@@ -96,6 +96,7 @@ export default {
       loading: true,
       isEditModalVisible: false,
       editingItem: null,
+      statuses: ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'refunded'],
     };
   },
   async mounted() {
@@ -121,12 +122,16 @@ export default {
       const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
       return new Date(dateTimeString).toLocaleString('th-TH', options);
     },
-    async shipOrder(order) {
-      if (!confirm(`ยืนยันการจัดส่งออเดอร์ #${order.order_id}?`)) return;
+    async updateOrderStatus(order, event) {
+      const newStatus = event.target.value;
+      if (!confirm(`ยืนยันการเปลี่ยนสถานะออเดอร์ #${order.order_id} เป็น ${newStatus}?`)) {
+        event.target.value = order.order_status;
+        return;
+      }
       try {
         const response = await this.$axios.post('/admin_orders_handler.php', {
           order_id: order.order_id,
-          status: 'shipped',
+          status: newStatus,
         });
         alert(response.data.message);
         await this.fetchOrders();
@@ -190,16 +195,23 @@ export default {
 </script>
 
 <style scoped>
-/* สไตล์เดิมทั้งหมด */
 .order-table { width: 100%; border-collapse: collapse; margin-top: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); background-color: #fff; }
 .order-table th, .order-table td { border: 1px solid #ddd; padding: 12px 15px; text-align: left; vertical-align: top; }
 .order-table th { background-color: #f2f2f2; font-weight: 600; }
 .order-table tbody tr:hover { background-color: #f1f1f1; }
-.status { padding: 0.25rem 0.5rem; border-radius: 4px; color: white; font-weight: bold; text-transform: capitalize; font-size: 0.9rem; }
-.status-paid { background-color: #28a745; }
-.status-pending { background-color: #ffc107; color: #333; }
-.status-shipped { background-color: #17a2b8; }
-.ship-btn { background-color: #007bff; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+.status-select {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  font-weight: bold;
+  text-transform: capitalize;
+}
+.status-select.status-paid { background-color: #28a745; color: white; }
+.status-select.status-pending { background-color: #ffc107; color: #333; }
+.status-select.status-shipped { background-color: #17a2b8; color: white; }
+.status-select.status-cancelled { background-color: #dc3545; color: white; }
+.status-select.status-delivered { background-color: #6c757d; color: white; }
+.status-select.status-refunded { background-color: #6f42c1; color: white; }
 .product-item { display: flex; align-items: center; margin-bottom: 8px; }
 .product-item:last-child { margin-bottom: 0; }
 .product-image { width: 50px; height: 50px; object-fit: cover; margin-right: 10px; border-radius: 4px; }
@@ -213,8 +225,6 @@ td small { font-size: 0.85rem; color: #555; }
 .action-buttons { display: flex; flex-direction: column; gap: 8px; }
 .order-delete-btn { background-color: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
 .no-items { color: #999; font-style: italic; }
-
-/* สไตล์ใหม่สำหรับ Modal */
 .modal-overlay {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   background-color: rgba(0, 0, 0, 0.6);
@@ -245,4 +255,9 @@ td small { font-size: 0.85rem; color: #555; }
 .cancel-btn { background-color: #f1f3f5; border: 1px solid #dee2e6; }
 .save-btn { background-color: #007bff; color: white; }
 .save-btn:hover { background-color: #0056b3; }
+.cancelled-order {
+  background-color: #f8d7da;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
 </style>
