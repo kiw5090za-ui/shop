@@ -12,12 +12,12 @@ if (!isset($data->username) || !isset($data->password)) {
 $email = $conn->real_escape_string($data->username);
 $password = $data->password;
 
-$stmt = $conn->prepare("SELECT user_id, first_name, last_name, email, password_hash FROM users WHERE email = ?");
+// แก้ไข SQL query ให้ดึงคอลัมน์ is_admin มาด้วย
+$stmt = $conn->prepare("SELECT user_id, first_name, last_name, email, password_hash, is_admin FROM users WHERE email = ?");
 $stmt->bind_param("s", $email);
 $stmt->execute();
 $result = $stmt->get_result();
 
-// **จุดตรวจสอบที่ 1: หาอีเมลไม่เจอ**
 if ($result->num_rows === 0) {
     http_response_code(401); // Unauthorized
     echo json_encode(["message" => "อีเมลหรือรหัสผ่านไม่ถูกต้อง"]);
@@ -26,13 +26,12 @@ if ($result->num_rows === 0) {
 
 $user = $result->fetch_assoc();
 
-// **จุดตรวจสอบที่ 2: รหัสผ่านไม่ตรงกัน**
 if (password_verify($password, $user['password_hash'])) {
     http_response_code(200);
-    unset($user['password_hash']);
+    unset($user['password_hash']); // ไม่ส่ง password hash กลับไป
     echo json_encode([
         "message" => "เข้าสู่ระบบสำเร็จ!",
-        "user" => $user
+        "user" => $user // ข้อมูล user จะมี field is_admin ติดไปด้วย
     ]);
 } else {
     http_response_code(401); // Unauthorized

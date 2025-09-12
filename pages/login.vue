@@ -54,18 +54,26 @@ export default {
           password: this.password
         });
 
-        // ถ้าสำเร็จ (HTTP Status 200 OK)
         alert(response.data.message);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        this.$router.push('/');
+        
+        const user = response.data.user;
+        
+        // ตรวจสอบว่าเป็นแอดมินหรือไม่
+        if (user && user.is_admin == 1) {
+          // ถ้าเป็นแอดมิน ให้เก็บข้อมูลใน localStorage ชื่อ admin
+          localStorage.setItem('admin', JSON.stringify(user));
+          // และส่งไปหน้าจัดการออเดอร์
+          this.$router.push('/admin/orders');
+        } else {
+          // ถ้าเป็นผู้ใช้ทั่วไป
+          localStorage.setItem('user', JSON.stringify(user));
+          this.$router.push('/');
+        }
 
       } catch (error) {
-        // ถ้าเกิด Error (เช่น 401, 404, 500)
         if (error.response && error.response.data && error.response.data.message) {
-          // แสดงข้อความ Error ที่ได้รับจาก PHP
           this.errorMessage = error.response.data.message;
         } else {
-          // ถ้าเป็น Error จากการเชื่อมต่อ
           this.errorMessage = 'การเชื่อมต่อผิดพลาด ไม่สามารถติดต่อเซิร์ฟเวอร์ได้';
           console.error('Login Error:', error);
         }
